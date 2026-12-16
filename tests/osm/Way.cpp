@@ -54,6 +54,18 @@ TEST(OSM_Way, FromWay) {
   ASSERT_DOUBLE_EQ(7.61, w.geom().at(1).getY());
 }
 
+// Test that a version above 255 is not truncated.
+TEST(OSM_Way, VersionAbove255) {
+  // A way with version 305.
+  osmium::memory::Buffer buffer{10000, osmium::memory::Buffer::auto_grow::yes};
+  osmium::builder::add_way(buffer, osmium::builder::attr::_id(42),
+                           osmium::builder::attr::_version(305));
+  const osm2rdf::osm::Way object{buffer.get<osmium::Way>(0)};
+
+  // The version is 305 and not 305 modulo 256.
+  EXPECT_EQ(object.version(), 305);
+}
+
 // ____________________________________________________________________________
 TEST(OSM_Way, FromWayWithTags) {
   // Create osmium object
