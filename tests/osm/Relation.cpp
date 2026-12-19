@@ -41,6 +41,18 @@ TEST(OSM_Relation, FromRelation) {
   ASSERT_EQ(0, r.members().size());
 }
 
+// Test that a version above 255 is not truncated.
+TEST(OSM_Relation, VersionAbove255) {
+  // A relation with version 305.
+  osmium::memory::Buffer buffer{10000, osmium::memory::Buffer::auto_grow::yes};
+  osmium::builder::add_relation(buffer, osmium::builder::attr::_id(42),
+                                osmium::builder::attr::_version(305));
+  const osm2rdf::osm::Relation object{buffer.get<osmium::Relation>(0)};
+
+  // The version is 305 and not 305 modulo 256.
+  EXPECT_EQ(object.version(), 305);
+}
+
 // ____________________________________________________________________________
 TEST(OSM_Relation, FromRelationWithTags) {
   // Create osmium object
