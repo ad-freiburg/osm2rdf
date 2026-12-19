@@ -102,7 +102,6 @@ inline std::string IRI__OSMWAY__NODE_COUNT;
 inline std::string IRI__OSMWAY__UNIQUE_NODE_COUNT;
 inline std::string IRI__OSM__NODE;
 inline std::string IRI__OSM__RELATION;
-inline std::string IRI__OSM__TAG;
 inline std::string IRI__OSM__WAY;
 inline std::string IRI__OSM__USER;
 inline std::string IRI__OSM__CHANGESET;
