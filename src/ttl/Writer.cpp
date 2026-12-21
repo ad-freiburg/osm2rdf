@@ -182,8 +182,6 @@ osm2rdf::ttl::Writer<T>::Writer(const osm2rdf::config::Config& config,
       generateIRI(osm2rdf::ttl::constants::NAMESPACE__OSM, "changeset");
   osm2rdf::ttl::constants::IRI__OSM__RELATION =
       generateIRI(osm2rdf::ttl::constants::NAMESPACE__OSM, "relation");
-  osm2rdf::ttl::constants::IRI__OSM__TAG =
-      generateIRI(osm2rdf::ttl::constants::NAMESPACE__OSM, "tag");
   osm2rdf::ttl::constants::IRI__OSM__WAY =
       generateIRI(osm2rdf::ttl::constants::NAMESPACE__OSM, "way");
   osm2rdf::ttl::constants::IRI__RDF__TYPE =

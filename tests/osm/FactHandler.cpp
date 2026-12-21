@@ -1482,42 +1482,54 @@ TEST(OSM_FactHandler, writeTag_KeyIRI) {
   std::cout.rdbuf(sbuf);
 }
 
-// ____________________________________________________________________________
+// Test that a tag with a key that cannot be written as the local part of a
+// prefixed name is written with the full IRI as predicate.
 TEST(OSM_FactHandler, writeTag_KeyNotIRI) {
-  // Capture std::cout
+  // Write to `std::cout` and capture it (one thread, to avoid concurrency
+  // issues with the buffer).
   std::stringstream buffer;
   std::streambuf* sbuf = std::cout.rdbuf();
   std::cout.rdbuf(buffer.rdbuf());
-
   osm2rdf::config::Config config;
   config.output = "";
-  config.numThreads = 1;  // set to one to avoid concurrency issues with the
-                          // stringstream read buffer
+  config.numThreads = 1;
   config.outputCompress = osm2rdf::config::NONE;
   config.addCentroid = false;
   config.mergeOutput = osm2rdf::util::OutputMergeMode::NONE;
 
-  osm2rdf::util::Output output{config, config.output};
-  output.open();
-  osm2rdf::ttl::Writer<osm2rdf::ttl::format::TTL> writer{config, &output};
-  osm2rdf::osm::FactHandler dh{config, &writer};
+  // A key with U+2000, which is not allowed in a prefixed name, and with `<`
+  // and `"`, which are not allowed in an IRI.
+  const std::string tagKey = "not:Aß%I.R.I<\"\u2000";
+  const std::string prefix = "<https://www.openstreetmap.org/wiki/Key:";
 
-  const std::string tagKey = "not:Aß%I.R.I\u2000";
-  const std::string tagValue = "value";
+  // The format `TTL` escapes the characters that are not allowed in an IRI
+  // as `\uXXXX`.
+  {
+    osm2rdf::util::Output output{config, config.output};
+    output.open();
+    osm2rdf::ttl::Writer<osm2rdf::ttl::format::TTL> writer{config, &output};
+    osm2rdf::osm::FactHandler dh{config, &writer};
+    dh.writeTag("subject", tagKey.c_str(), "value");
+    output.flush();
+    output.close();
+    ASSERT_EQ(
+        "subject " + prefix + "not:Aß%I.R.I\\u003c\\u0022\u2000> \"value\" .\n",
+        buffer.str());
+  }
 
-  const std::string subject = "subject";
-  dh.writeTag(subject, tagKey.c_str(), tagValue.c_str());
-  const std::string expected = subject +
-                               " osm:tag _:0_0 .\n"
-                               "_:0_0 osmkey:key \"" +
-                               tagKey +
-                               "\" .\n"
-                               "_:0_0 osmkey:value \"" +
-                               tagValue + "\" .\n";
-  output.flush();
-  output.close();
-
-  ASSERT_EQ(expected, buffer.str());
+  // The format `QLEVER` percent-encodes them.
+  {
+    buffer.str("");
+    osm2rdf::util::Output output{config, config.output};
+    output.open();
+    osm2rdf::ttl::Writer<osm2rdf::ttl::format::QLEVER> writer{config, &output};
+    osm2rdf::osm::FactHandler dh{config, &writer};
+    dh.writeTag("subject", tagKey.c_str(), "value");
+    output.flush();
+    output.close();
+    ASSERT_EQ("subject " + prefix + "not:Aß%I.R.I%3c%22\u2000> \"value\" .\n",
+              buffer.str());
+  }
 
   // Cleanup
   std::cout.rdbuf(sbuf);

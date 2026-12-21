@@ -49,7 +49,6 @@ using osm2rdf::ttl::constants::IRI__OSM2RDF_GEOM__OBB;
 using osm2rdf::ttl::constants::IRI__OSM__CHANGESET;
 using osm2rdf::ttl::constants::IRI__OSM__NODE;
 using osm2rdf::ttl::constants::IRI__OSM__RELATION;
-using osm2rdf::ttl::constants::IRI__OSM__TAG;
 using osm2rdf::ttl::constants::IRI__OSM__USER;
 using osm2rdf::ttl::constants::IRI__OSM__WAY;
 using osm2rdf::ttl::constants::IRI__OSMMETA__CHANGESET;
@@ -634,15 +633,12 @@ void osm2rdf::osm::FactHandler<W>::writeTag(const std::string& subj,
     } else if (check == 1) {
       _writer->writeIRILiteralTriple(subj, NAMESPACE__OSM_TAG, key, value);
     } else {
-      const std::string& blankNode = _writer->generateBlankNode();
-      _writer->writeTriple(subj, IRI__OSM__TAG, blankNode);
-
-      _writer->writeTriple(blankNode,
-                           _writer->generateIRI(NAMESPACE__OSM_TAG, "key"),
-                           _writer->generateLiteral(key));
-      _writer->writeTriple(blankNode,
-                           _writer->generateIRI(NAMESPACE__OSM_TAG, "value"),
-                           _writer->generateLiteral(value));
+      // The key contains a character that is not allowed in the local part of
+      // a prefixed name, not even escaped. Write the predicate as a full IRI.
+      _writer->writeTriple(
+          subj,
+          _writer->IRIREF(_writer->resolvePrefix(NAMESPACE__OSM_TAG), key),
+          _writer->generateLiteral(value));
     }
   }
 }
