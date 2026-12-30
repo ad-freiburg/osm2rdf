@@ -1593,6 +1593,55 @@ TEST(OSM_FactHandler, writeTagList) {
   std::cout.rdbuf(sbuf);
 }
 
+// Test that whitespace in a tag key is kept (percent-encoded in the format
+// `QLEVER`) and not replaced by an underscore.
+TEST(OSM_FactHandler, writeTagListKeyWithWhitespace) {
+  // Write to `std::cout` and capture it (one thread, to avoid concurrency
+  // issues with the buffer).
+  std::stringstream buffer;
+  std::streambuf* sbuf = std::cout.rdbuf();
+  std::cout.rdbuf(buffer.rdbuf());
+  osm2rdf::config::Config config;
+  config.output = "";
+  config.numThreads = 1;
+  config.outputCompress = osm2rdf::config::NONE;
+  config.addCentroid = false;
+  config.mergeOutput = osm2rdf::util::OutputMergeMode::NONE;
+  osm2rdf::util::Output output{config, config.output};
+  output.open();
+  osm2rdf::ttl::Writer<osm2rdf::ttl::format::QLEVER> writer{config, &output};
+  osm2rdf::osm::FactHandler dh{config, &writer};
+
+  // A node with the same key once with a space, once with a tab and once
+  // with an underscore.
+  osmium::memory::Buffer osmiumBuffer{10000,
+                                      osmium::memory::Buffer::auto_grow::yes};
+  osmium::builder::add_node(
+      osmiumBuffer, osmium::builder::attr::_id(42),
+      osmium::builder::attr::_location(osmium::Location(7.51, 48.0)),
+      osmium::builder::attr::_tag("motor vehicle", "customer"),
+      osmium::builder::attr::_tag("motor\tvehicle", "private"),
+      osmium::builder::attr::_tag("motor_vehicle", "designated"));
+  dh.writeTagList("subject", osmiumBuffer.get<osmium::Node>(0).tags());
+  output.flush();
+  output.close();
+
+  // Each of the three tags has a predicate of its own.
+  const std::string printedData = buffer.str();
+  ASSERT_THAT(
+      printedData,
+      ::testing::HasSubstr("subject osmkey:motor%20vehicle \"customer\" .\n"));
+  ASSERT_THAT(
+      printedData,
+      ::testing::HasSubstr("subject osmkey:motor%09vehicle \"private\" .\n"));
+  ASSERT_THAT(
+      printedData,
+      ::testing::HasSubstr("subject osmkey:motor_vehicle \"designated\" .\n"));
+
+  // Cleanup
+  std::cout.rdbuf(sbuf);
+}
+
 // ____________________________________________________________________________
 TEST(OSM_FactHandler, writeTagListRefSingle) {
   // Capture std::cout

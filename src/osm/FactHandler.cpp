@@ -649,12 +649,7 @@ void osm2rdf::osm::FactHandler<W>::writeTagList(const std::string& subj,
                                                 const osmium::TagList& tags) {
   size_t tagTripleCount = 0;
   for (const auto& tag : tags) {
-    // replace whitespace in key with _
-    char* key = const_cast<char*>(tag.key());  // not very nice, but safes copy
-    for (char* c = key; *c; c++) {
-      if (std::iswspace(*c)) *c = '_';
-    }
-
+    const char* key = tag.key();
     const char* value = tag.value();
 
     // Special handling for ref tag splitting. Maybe generalize this...
