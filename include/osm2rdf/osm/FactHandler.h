@@ -83,6 +83,7 @@ class FactHandler {
   void writeTagList(const std::string& s, const osmium::TagList& tags);
   FRIEND_TEST(OSM_FactHandler, writeTagList);
   FRIEND_TEST(OSM_FactHandler, writeTagListWikidata);
+  FRIEND_TEST(OSM_FactHandler, writeTagListKeyWithWhitespace);
   FRIEND_TEST(OSM_FactHandler, writeTagListRefSingle);
   FRIEND_TEST(OSM_FactHandler, writeTagListRefDouble);
   FRIEND_TEST(OSM_FactHandler, writeTagListRefMultiple);
